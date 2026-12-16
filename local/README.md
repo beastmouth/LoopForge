@@ -4,6 +4,48 @@
 >
 > **Deprecated — planned sunset (Local only).** LoopForge Local (`loopforge-cli`) is planned to be sunset and is no longer actively maintained (no new features or releases are planned); the self-hosted **LoopForge platform** is unaffected. Previously published versions of `loopforge-cli` remain available. To work with platform projects and LOOPs, [connect to LoopForge over MCP](https://github.com/Tencent/LoopForge/blob/main/docs/local/usage.md#connect-to-loopforge-with-mcp).
 
+## 本仓库的改动（beastmouth fork）
+
+相对上游 `Tencent/LoopForge`，本仓库只改了一处：Classic 工作流的规模判定。
+
+**改动点**：上游的 CodeBuddy 版在 Phase 0 用三维度矩阵判定 `size_class`，并把判定依据写入 `workflow-state.json.decisions[]`；Codex、Claude Code、Cursor 三个宿主包里只有一句“按代码改动量、影响模块数、风险等级判定”，没有阈值表。本仓库把矩阵和审计要求补进 `local/.codex/runtime/start-workflow.md`，再用 `python3 scripts/build-classic-hosts.py --write` 重新生成 `.claude/` 和 `.cursor/`。
+
+**阈值**：与 CodeBuddy 版完全一致。
+
+| 维度 | small | medium | large |
+|------|-------|--------|-------|
+| 代码改动量 | ≤ 2 文件 | 3–10 文件 | > 10 文件 |
+| 影响模块数 | 单一模块 | 2–3 个模块 | > 3 个模块或跨业务域 |
+| 风险等级 | 无架构变更、无新依赖 | 局部接口调整或少量新依赖 | 架构变更、≥3 新依赖、需新测试套件 |
+
+任一维度命中大→large；否则任一命中中→medium；全部小才是 small。
+
+### 如何使用改动后的版本
+
+npm 上已发布的 `loopforge-cli` 不含这个改动，需要从本仓库安装。需要 Node.js 20+ 和 Python 3.8+。
+
+```bash
+# 预览将安装哪些文件（只读，不写项目）
+node /path/to/LoopForge/local/bin/loopforge.mjs plan claude
+
+# 安装 Classic 工作流到目标项目（claude 可换成 codebuddy、codex、cursor）
+node /path/to/LoopForge/local/bin/loopforge.mjs install claude --project-root /path/to/your/project
+
+# 查看安装状态 / 卸载
+node /path/to/LoopForge/local/bin/loopforge.mjs status claude --project-root /path/to/your/project
+node /path/to/LoopForge/local/bin/loopforge.mjs uninstall claude --project-root /path/to/your/project
+```
+
+安装后，在目标项目的 Claude Code 里用 `/start-devflow "<需求>"` 启动。判定表在目标项目的 `.claude/runtime/start-workflow.md` 和 `.claude/commands/start-devflow.md` 里。
+
+修改 `local/.codex/runtime/start-workflow.md` 后，重新生成宿主包并校验：
+
+```bash
+cd local
+python3 scripts/build-classic-hosts.py --write
+python3 scripts/build-classic-hosts.py --check
+```
+
 LoopForge 的本地工作流组件，在 CodeBuddy、Codex、Cursor、Claude Code、Pi、DeepSeek Harness 或 Hermes Agent 中使用，无需启动平台。
 
 Local workflows for LoopForge, running inside an existing coding assistant without the platform server.

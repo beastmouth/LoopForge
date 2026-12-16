@@ -37,11 +37,24 @@
 
 1. 解析需求标题和描述。
 2. 扫描相关代码、协议、文档、测试入口。
-3. 按代码改动量、影响模块数、风险等级判定 `size_class`。
+3. 按「需求大小判定」的三维度矩阵判定 `size_class`（任一维度命中大→大；否则任一命中中→中；全部小→小）。
 4. 保存 Phase 0 结果：
    - small：写入 `01-requirement/requirement-report.md`，记录原始需求和轻量理解，供 solo-developer 使用
    - medium/large：只写 `01-requirement/phase0-scan.md`；不得提前创建 `requirement-report.md`，避免被误判为 TASK-01 已完成
 5. 更新 `workflow-state.json.last_event = "workflow_initialized"`。
+6. 把判定依据追加到 `workflow-state.json.decisions[]`：`kind = "phase0_size_judge"`，payload 必含三元组数组 `[{name: "代码改动量", measured: <实测值>, bucket: "small|medium|large"}, ...]`。
+
+## 需求大小判定（3 维度，Phase 0 由主线程直接执行）
+
+主线程按以下矩阵判定 `size_class`（任一维度命中大→大；否则任一命中中→中；全部小→小）：
+
+| 维度 | small | medium | large |
+|------|-------|--------|-------|
+| **代码改动量** | ≤ 2 文件 | 3–10 文件 | > 10 文件 |
+| **影响模块数** | 单一模块 | 2–3 个模块 | > 3 个模块或跨业务域 |
+| **风险等级** | 无架构变更、无新依赖 | 局部接口调整或少量新依赖 | 架构变更、≥3 新依赖、需新测试套件 |
+
+判定写入 `workflow-state.json.size_class` + `decisions[]` 审计记录（payload 必含三元组数组：`{name: 维度, measured: 实测值, bucket: small|medium|large}`）。
 
 ## Step 3：路由
 
