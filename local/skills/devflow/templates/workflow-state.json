@@ -2,6 +2,7 @@
   "version": "2.0",
   "task_slug": "",
   "size_class": null,
+  "size_rationale": null,
   "run_mode": "auto",
   "requires_design_artifacts": false,
   "execution_policy_version": 3,

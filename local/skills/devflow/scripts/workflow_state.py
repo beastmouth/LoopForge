@@ -33,6 +33,7 @@ LEGACY_STAGE_ROLES = {"REQUIREMENT": {"devflow-requirement-analyst"}}
 LEGACY_V2_EXECUTORS = {
     "codebuddy": ("devflow-stage-executor", "devflow-research-helper"),
 }
+SIZE_ORDER = ("small", "medium", "large")
 
 
 def now() -> str:
@@ -105,6 +106,39 @@ def atomic_write(path: Path, data: dict) -> None:
             os.unlink(temporary)
 
 
+def rationale_errors(value) -> List[str]:
+    if not isinstance(value, list) or not value:
+        return ["must be a non-empty array of {name, measured, bucket} objects"]
+    errors = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            errors.append(f"[{index}] must be an object")
+            continue
+        for key in ("name", "measured"):
+            if not isinstance(item.get(key), str) or not item[key].strip():
+                errors.append(f"[{index}] {key} must be a non-empty string")
+        if item.get("bucket") not in SIZE_ORDER:
+            errors.append(f"[{index}] bucket must be small, medium or large")
+    return errors
+
+
+def parse_size_rationale(raw: str, size: str) -> list:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"--size-rationale must be valid JSON: {error}")
+    errors = rationale_errors(value)
+    if errors:
+        raise SystemExit("invalid --size-rationale: " + "; ".join(errors))
+    highest = max(SIZE_ORDER.index(item["bucket"]) for item in value)
+    if SIZE_ORDER[highest] != size:
+        raise SystemExit(
+            f"--size {size} does not match --size-rationale: "
+            f"highest bucket is {SIZE_ORDER[highest]}"
+        )
+    return value
+
+
 def state_errors(data: dict, check_files: bool = False) -> List[str]:
     errors = []
     if data.get("version") != DEFAULTS["version"]:
@@ -112,6 +146,9 @@ def state_errors(data: dict, check_files: bool = False) -> List[str]:
     size = data.get("size_class")
     if size not in DEFAULTS["routes"]:
         errors.append("invalid size_class")
+    rationale = data.get("size_rationale")
+    if rationale is not None:
+        errors.extend(f"size_rationale: {error}" for error in rationale_errors(rationale))
     configured_route = DEFAULTS["routes"].get(size, [])
     compatible_routes = DEFAULTS.get("compatible_routes", {}).get(size, [])
     route = data.get("route")
@@ -330,6 +367,7 @@ def command_init(args: argparse.Namespace) -> int:
         raise SystemExit("project root does not exist")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", args.slug) or ".." in args.slug:
         raise SystemExit("unsafe task slug")
+    rationale = parse_size_rationale(args.size_rationale, args.size)
     data = load(TEMPLATE)
     stamp = now()
     route = DEFAULTS["routes"][args.size]
@@ -354,6 +392,7 @@ def command_init(args: argparse.Namespace) -> int:
     data.update(
         task_slug=args.slug,
         size_class=args.size,
+        size_rationale=rationale,
         run_mode=args.mode,
         requires_design_artifacts=args.require_design_artifacts,
         execution_policy_version=3,
@@ -828,6 +867,11 @@ def command_status(args: argparse.Namespace) -> int:
         f"adapter={data.get('host_adapter', 'none')} "
         f"topology={data.get('executor_topology', 'legacy')} team={data.get('team_name') or 'none'}"
     )
+    rationale = data.get("size_rationale")
+    if rationale:
+        print("size_rationale=" + "; ".join(
+            f"{item['name']}={item['measured']}({item['bucket']})" for item in rationale
+        ))
     for name in ("PHASE-0", *data["route"]):
         stage = data["stages"][name]
         executor = stage.get("executor_id") or "unassigned"
@@ -1143,6 +1187,10 @@ def main() -> int:
     item.add_argument("--project-root", type=Path, required=True)
     item.add_argument("--slug", required=True)
     item.add_argument("--size", choices=("small", "medium", "large"), required=True)
+    item.add_argument(
+        "--size-rationale", required=True,
+        help="三维度判定依据的 JSON 数组 [{name, measured, bucket}]，最高档必须等于 --size",
+    )
     item.add_argument("--mode", choices=("auto", "manual"), default="auto")
     item.add_argument("--require-design-artifacts", action="store_true")
     item.add_argument("--execution-mode", choices=("isolated", "single-context"))

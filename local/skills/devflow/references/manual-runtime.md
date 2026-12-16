@@ -4,7 +4,7 @@
 
 ## 状态操作
 
-初始化前确认 `artifacts/<slug>/` 不存在；已存在时不得覆盖，恢复旧任务或更换 slug。复制 [workflow-state.json](../templates/workflow-state.json) 到 `artifacts/<slug>/workflow-state.json`，填入时间、当前目录、规模、模式和 [workflow.json](../config/workflow.json) 中对应 route；非 route 阶段标记 `skipped`。设计稿任务将 `requires_design_artifacts` 设为 `true`。medium/large 将 `execution_mode` 设为 `isolated`，并按 [runtime-core.md](runtime-core.md) 选择 `host_adapter`；仅在宿主不能创建独立 Agent 时设为 `single-context`，同时记录并向用户展示 `fallback_reason`。创建产物合同中的目录。
+初始化前确认 `artifacts/<slug>/` 不存在；已存在时不得覆盖，恢复旧任务或更换 slug。复制 [workflow-state.json](../templates/workflow-state.json) 到 `artifacts/<slug>/workflow-state.json`，填入时间、当前目录、规模、模式和 [workflow.json](../config/workflow.json) 中对应 route，并把三维度判定依据（`[{name, measured, bucket}]`，最高档等于规模）写入 `size_rationale`；非 route 阶段标记 `skipped`。设计稿任务将 `requires_design_artifacts` 设为 `true`。medium/large 将 `execution_mode` 设为 `isolated`，并按 [runtime-core.md](runtime-core.md) 选择 `host_adapter`；仅在宿主不能创建独立 Agent 时设为 `single-context`，同时记录并向用户展示 `fallback_reason`。创建产物合同中的目录。
 
 每次修改状态前复制为 `workflow-state.json.bak`，然后完整写入新 JSON：
 
@@ -22,6 +22,7 @@
 - 计划：Scope、Tasks、Validation、Risks/Rollback 均有非空内容；Scope 含明确文件/目录；每个任务含目标文件；Validation 含可执行命令。
 - 设计：overview、components、至少一个 section 均非空；section 含布局、内容、验证；evidence 至少有一张图片或 PDF。
 - 报告：按模板检查未填写占位项、空正文、内容过少和关键语义；标题措辞差异不作为失败。
+- 规模判定：三个维度都有实测值和档位，最高档等于 `size_class`；旧状态没有 `size_rationale` 时不阻塞。
 - Git 预检：确认当前目录、仓库根、分支、工作区状态和 remote；脏工作区不得自动清理。
 
 无法可靠完成任一检查时将阶段标记为 blocked，不假定通过。

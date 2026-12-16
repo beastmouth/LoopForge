@@ -29,5 +29,6 @@ description: 在用户明确要求结构化、可恢复、多阶段的软件交�
 - `prepare` 只生成缺失模板并记录基线，不覆盖已有产物。阶段执行者填写模板并删除所有 `{{...}}`；不要为标题措辞或排版反复返工。
 - medium/large 的 REQUIREMENT 和 SUMMARY 由协调者执行；DESIGN、IMPLEMENT、REVIEW、TEST 分别使用独立 Agent。KNOWLEDGE 是条件阶段：有新增可复用知识才创建 Agent，否则用 `decide-knowledge --decision skip --reason ...` 留下依据并跳过；不得按 size 一刀切。宿主确实不支持时才允许带具体原因的 `single-context` 降级。
 - REQUIREMENT 的用户确认门禁在 `auto` 和 `manual` 模式下都不可跳过；没有用户明确确认时不得创建 DESIGN 执行者。
+- 规模按 `references/workflow-contract.md` 的三维度矩阵判定；`init` 必须带 `--size-rationale`（三个维度的实测值和档位，最高档等于 `--size`），不得跳过或事后补写。
 - 保护用户已有改动，不自动 stash、commit、push、部署或执行其他未授权外部写操作。
 - 只依据真实命令、观察和产物宣布完成，明确区分 passed、failed、blocked、not-run。

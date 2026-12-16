@@ -58,7 +58,11 @@ class CliEndToEndTests(unittest.TestCase):
 
             state_path = Path(cli(
                 "init", "--project-root", root, "--slug", "cli-e2e",
-                "--size", "small", "--mode", "auto",
+                "--size", "small", "--size-rationale", json.dumps([
+                    {"name": "代码改动量", "measured": "1 文件", "bucket": "small"},
+                    {"name": "影响模块数", "measured": "单一模块", "bucket": "small"},
+                    {"name": "风险等级", "measured": "无接口、数据模型、迁移、架构变更，无新依赖", "bucket": "small"},
+                ], ensure_ascii=False), "--mode", "auto",
                 "--execution-mode", "single-context", "--coordinator-id", "main",
             ).stdout.strip())
             prompt = cli(

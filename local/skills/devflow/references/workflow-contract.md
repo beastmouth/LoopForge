@@ -6,7 +6,9 @@
 
 使用 Python 3.8+ 执行本 Skill 自带的 `scripts/workflow_state.py`；脚本仅依赖标准库。以下命令中的 `<PYTHON>` 优先取 `python3`，只有确认版本满足要求时才取 `python`：
 
-- 初始化：`<PYTHON> <SKILL_ROOT>/scripts/workflow_state.py init --project-root . --slug <slug> --size <small|medium|large> --mode <auto|manual> [--require-design-artifacts] [--execution-mode <isolated|single-context>] [--host-adapter <adapter-id>]`
+- 初始化：`<PYTHON> <SKILL_ROOT>/scripts/workflow_state.py init --project-root . --slug <slug> --size <small|medium|large> --size-rationale '<JSON 三元组数组>' --mode <auto|manual> [--require-design-artifacts] [--execution-mode <isolated|single-context>] [--host-adapter <adapter-id>]`
+
+`--size-rationale` 必填：三维度判定依据的 JSON 数组，每项含 `name`（维度）、`measured`（实测值）、`bucket`（`small|medium|large`），例如 `[{"name": "代码改动量", "measured": "2 文件", "bucket": "small"}, {"name": "影响模块数", "measured": "单一模块", "bucket": "small"}, {"name": "风险等级", "measured": "无接口、数据模型、迁移、架构变更，无新依赖", "bucket": "small"}]`。最高档必须等于 `--size`，否则 `init` 失败且不创建任何目录；依据写入 `workflow-state.json.size_rationale`。
 - 准备阶段：`prepare --state artifacts/<slug>/workflow-state.json --stage <stage>`
 - 准备并生成阶段提示：`<PYTHON> <SKILL_ROOT>/scripts/workflow_state.py prepare --state ... --stage <stage> --emit-prompt [--request <用户目标>] [--input <额外路径>] [--profile <确认适用的专项规则>]`。这是一条调用；只有恢复一个已经 prepare 的阶段时才单独运行 `build_stage_prompt.py`。下游 prompt 以已确认上游产物为交接，不再重复嵌入原始需求文本；原始需求仍只用于专项规则匹配。
 - 登记阶段执行者：`assign --state ... --stage <stage> --role <required-role> --executor-type <adapter-stage-executor> --executor-id <host-agent-id> --dispatch-tool <adapter-dispatch-tool> [--team-name <workflow-team>]`（协调者阶段不执行；Team adapter 必须传状态中的 team_name）
@@ -34,7 +36,15 @@ medium/large: PHASE-0 -> REQUIREMENT -> DESIGN -> IMPLEMENT -> REVIEW
 
 `SOLO` 内仍须完成计划、实现、自审和针对性测试，只是合并为一个阶段。宿主支持子 Agent 时可按职责委派；否则顺序执行。阶段累计失败 2 次后停止自动流转。
 
-规模判断使用影响范围而非代码行数：单模块且预计不超过 3 个文件、无接口/数据/架构影响为 small；跨模块或约 4–10 个文件为 medium；更大范围或涉及接口、数据模型、迁移、架构及高风险发布为 large。`SOLO` 中发现超限时以 `overflow` 结束并升级到 medium 路由。
+规模按影响范围而非代码行数判定，使用三维度矩阵（任一维度命中 large→large；否则任一命中 medium→medium；全部 small 才是 small）：
+
+| 维度 | small | medium | large |
+|------|-------|--------|-------|
+| **代码改动量** | ≤ 3 文件 | 约 4–10 文件 | 更大范围（> 10 文件） |
+| **影响模块数** | 单一模块 | 2–3 个模块 | > 3 个模块或跨业务域 |
+| **风险等级** | 无接口、数据模型、迁移、架构变更，无新依赖，无高风险发布 | 局部接口调整或少量新依赖 | 架构变更、数据模型或迁移变更、≥ 3 个新依赖、需新测试套件、高风险发布 |
+
+三个维度的实测值和档位必须随 `init --size-rationale` 传入并落盘。`SOLO` 中发现超限时以 `overflow` 结束并升级到 medium 路由；升级后 `size_rationale` 保留为初始判定的历史记录。
 
 REQUIREMENT 在 `auto` 和 `manual` 模式下都必须等待用户确认需求报告，确认前不得创建 DESIGN Agent。除此之外，`auto` 连续流转；`manual` 还在 DESIGN、REVIEW、TEST 完成后设置等待批准。REVIEW 失败回到 IMPLEMENT 修复，其他阶段失败重试当前阶段。
 

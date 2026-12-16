@@ -33,6 +33,13 @@ def run_script(name, *args, check=True):
     )
 
 
+def size_rationale(size):
+    return json.dumps([
+        {"name": name, "measured": f"{size} fixture", "bucket": size}
+        for name in ("代码改动量", "影响模块数", "风险等级")
+    ], ensure_ascii=False)
+
+
 class MarkdownRegressionTests(unittest.TestCase):
     def test_code_comment_is_not_a_heading(self):
         text = """## 验证与验收
@@ -338,7 +345,7 @@ class LifecycleTests(unittest.TestCase):
             root = Path(directory)
             state_path = Path(run_script(
                 "workflow_state.py", "init", "--project-root", root,
-                "--slug", "one-call", "--size", "small", "--mode", "auto",
+                "--slug", "one-call", "--size", "small", "--size-rationale", size_rationale("small"), "--mode", "auto",
                 "--execution-mode", "single-context", "--coordinator-id", "main",
             ).stdout.strip())
             result = run_script(
@@ -398,7 +405,7 @@ class LifecycleTests(unittest.TestCase):
             state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "guard", "--size", "medium", "--mode", "auto",
+                    "--slug", "guard", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-1",
                 ).stdout.strip()
@@ -457,7 +464,7 @@ class LifecycleTests(unittest.TestCase):
             state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "full-run", "--size", "medium", "--mode", "auto",
+                    "--slug", "full-run", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-1",
                 ).stdout.strip()
@@ -510,7 +517,7 @@ class LifecycleTests(unittest.TestCase):
             root = Path(directory)
             state_path = Path(run_script(
                 "workflow_state.py", "init", "--project-root", root,
-                "--slug", "overflow", "--size", "small", "--mode", "auto",
+                "--slug", "overflow", "--size", "small", "--size-rationale", size_rationale("small"), "--mode", "auto",
                 "--execution-mode", "isolated", "--host-adapter", "claude",
                 "--coordinator-id", "main",
             ).stdout.strip())
@@ -539,7 +546,7 @@ class LifecycleTests(unittest.TestCase):
             root = Path(directory)
             large_path = Path(run_script(
                 "workflow_state.py", "init", "--project-root", root,
-                "--slug", "large-run", "--size", "large", "--mode", "auto",
+                "--slug", "large-run", "--size", "large", "--size-rationale", size_rationale("large"), "--mode", "auto",
                 "--execution-mode", "isolated", "--host-adapter", "codex",
                 "--coordinator-id", "main",
             ).stdout.strip())
@@ -548,7 +555,7 @@ class LifecycleTests(unittest.TestCase):
 
             medium_path = Path(run_script(
                 "workflow_state.py", "init", "--project-root", root,
-                "--slug", "legacy-medium", "--size", "medium", "--mode", "auto",
+                "--slug", "legacy-medium", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                 "--execution-mode", "isolated", "--host-adapter", "codex",
                 "--coordinator-id", "main",
             ).stdout.strip())
@@ -565,7 +572,7 @@ class LifecycleTests(unittest.TestCase):
             root = Path(directory)
             state_path = Path(run_script(
                 "workflow_state.py", "init", "--project-root", root,
-                "--slug", "knowledge-run", "--size", "medium", "--mode", "auto",
+                "--slug", "knowledge-run", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                 "--execution-mode", "single-context",
                 "--fallback-reason", "test fixture has no agent host",
                 "--coordinator-id", "main",
@@ -601,7 +608,7 @@ class LifecycleTests(unittest.TestCase):
             first_state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "same-task", "--size", "medium", "--mode", "auto",
+                    "--slug", "same-task", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-1",
                 ).stdout.strip()
@@ -617,7 +624,7 @@ class LifecycleTests(unittest.TestCase):
             second_state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "same-task", "--size", "medium", "--mode", "auto",
+                    "--slug", "same-task", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-2",
                 ).stdout.strip()
@@ -633,7 +640,7 @@ class LifecycleTests(unittest.TestCase):
             state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "legacy-team", "--size", "medium", "--mode", "auto",
+                    "--slug", "legacy-team", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-1",
                 ).stdout.strip()
@@ -731,7 +738,7 @@ class LifecycleTests(unittest.TestCase):
             state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "requirement-gate", "--size", "medium", "--mode", "auto",
+                    "--slug", "requirement-gate", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-1",
                 ).stdout.strip()
@@ -787,7 +794,7 @@ class LifecycleTests(unittest.TestCase):
             state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "legacy-v2", "--size", "medium", "--mode", "auto",
+                    "--slug", "legacy-v2", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-1",
                 ).stdout.strip()
@@ -815,7 +822,7 @@ class LifecycleTests(unittest.TestCase):
             state_path = Path(
                 run_script(
                     "workflow_state.py", "init", "--project-root", root,
-                    "--slug", "upgrade-v2", "--size", "medium", "--mode", "auto",
+                    "--slug", "upgrade-v2", "--size", "medium", "--size-rationale", size_rationale("medium"), "--mode", "auto",
                     "--execution-mode", "isolated", "--host-adapter", "codebuddy",
                     "--coordinator-id", "main-1",
                 ).stdout.strip()
@@ -838,6 +845,71 @@ class LifecycleTests(unittest.TestCase):
             self.assertRegex(state["run_id"], r"^[0-9a-f]{12}$")
             self.assertEqual(upgraded["team_name"], state["team_name"])
             self.assertEqual("coordinator", state["stages"]["REQUIREMENT"]["executor_topology"])
+
+
+class SizeJudgementTests(unittest.TestCase):
+    def init(self, root, *extra):
+        return run_script(
+            "workflow_state.py", "init", "--project-root", root,
+            "--slug", "judge", "--size", "small", "--mode", "auto",
+            "--execution-mode", "single-context", "--coordinator-id", "main",
+            *extra, check=False,
+        )
+
+    def test_init_requires_size_rationale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.init(root)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("--size-rationale", result.stderr)
+            self.assertFalse((root / "artifacts").exists())
+
+    def test_init_persists_size_rationale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.init(root, "--size-rationale", size_rationale("small"))
+            state = json.loads(Path(result.stdout.strip()).read_text(encoding="utf-8"))
+            self.assertEqual(
+                ["代码改动量", "影响模块数", "风险等级"],
+                [item["name"] for item in state["size_rationale"]],
+            )
+            self.assertEqual({"small"}, {item["bucket"] for item in state["size_rationale"]})
+
+    def test_init_rejects_rationale_that_contradicts_size(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.init(root, "--size-rationale", size_rationale("medium"))
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("highest bucket is medium", result.stderr)
+            self.assertFalse((root / "artifacts").exists())
+
+    def test_init_rejects_malformed_rationale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            broken = json.dumps([{"name": "代码改动量", "measured": "", "bucket": "tiny"}])
+            result = self.init(root, "--size-rationale", broken)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("measured must be a non-empty string", result.stderr)
+            self.assertIn("bucket must be small, medium or large", result.stderr)
+            self.assertFalse((root / "artifacts").exists())
+
+    def test_state_without_rationale_stays_valid_and_bad_one_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_path = Path(self.init(
+                root, "--size-rationale", size_rationale("small")
+            ).stdout.strip())
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            del state["size_rationale"]
+            state_path.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+            run_script("workflow_state.py", "validate", "--state", state_path)
+            state["size_rationale"] = []
+            state_path.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+            result = run_script(
+                "workflow_state.py", "validate", "--state", state_path, check=False
+            )
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("size_rationale", result.stdout)
 
 
 if __name__ == "__main__":
