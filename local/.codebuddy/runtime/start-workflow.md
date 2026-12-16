@@ -48,8 +48,8 @@ Main Agent 直接完成 Phase 0，**不派发给 leader**：
 5. 处理需求报告：
    - small：写入 `{artifacts_dir}/01-requirement/requirement-report.md`，记录原始需求和 Phase 0 的轻量理解，供 solo-developer 使用
    - medium/large：暂不创建需求报告；仅在 Step 2.5.3 需求澄清完成后写入，避免未完成文件被下游误判为 TASK-01 已完成
-6. 更新 `workflow-state.json`：写入 `artifacts_dir`、`size_class`
-7. **写入 decisions[]**：`kind = "phase0_size_judge"`，payload 必含三元组数组 `[{name: "代码改动量", measured: <实测值>, bucket: "small|medium|large"}, ...]`
+6. 更新 `workflow-state.json`：写入 `artifacts_dir`（`size_class` 由下一步脚本写入）
+7. 运行 `python3 .codebuddy/runtime/phase0_judge.py --state {artifacts_dir}/workflow-state.json --size <size_class> --rationale '<JSON 三元组数组>'`：脚本校验三维度依据（每项含 `name`、`measured`、`bucket`，最高档等于 `size_class`），并写入 `size_class` 和 `decisions[]` 的 `phase0_size_judge` 记录；失败时不得进入 Step 2.1。SOLO overflow 后重判时加 `--rejudge`。Python 不可用时手工写入同样的记录，并自行核对最高档等于 `size_class`。
 
 ### Step 2.1：创建 Team + 按 size_class 预 spawn 角色
 
@@ -272,7 +272,7 @@ Main Agent 按以下矩阵判定 `size_class`（任一维度命中大→大；�
 | **影响模块数** | 单一模块 | 2–3 个模块 | > 3 个模块或跨业务域 |
 | **风险等级** | 无架构变更、无新依赖 | 局部接口调整或少量新依赖 | 架构变更、≥3 新依赖、需新测试套件 |
 
-判定写入 `workflow-state.json.size_class` + `decisions[]` 审计记录（payload 必含三元组数组：`{name: 维度, measured: 实测值, bucket: small|medium|large}`）。
+判定写入 `workflow-state.json.size_class` + `decisions[]` 审计记录（payload 必含三元组数组：`{name: 维度, measured: 实测值, bucket: small|medium|large}`），由 `runtime/phase0_judge.py` 校验并写入。
 
 ## 调度自检（每次派发前必做）
 

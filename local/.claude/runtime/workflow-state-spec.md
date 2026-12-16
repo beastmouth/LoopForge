@@ -147,6 +147,10 @@ Main 从模板创建状态文件，填充 `task_id`、`task_slug`、`run_mode`�
 `runtime_mode`、`project_config`，Phase 0 写入 `size_class`，
 `current_stage = "PHASE-0"`，`last_event = "workflow_initialized"`。
 
+Phase 0 的 `size_class` 和 `decisions[]` 的 `phase0_size_judge` 记录由
+`runtime/phase0_judge.py` 校验并写入，记录格式：
+`{"kind": "phase0_size_judge", "size": "medium", "payload": [{"name": "代码改动量", "measured": "5 文件", "bucket": "medium"}, ...], "at": "<ISO 时间>"}`。
+
 ## 中断恢复
 
 读取 JSON 后按 `current_stage` 与阶段状态恢复：

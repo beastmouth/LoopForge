@@ -38,7 +38,7 @@
    - small：写入 `01-requirement/requirement-report.md`，记录原始需求和轻量理解，供 solo-developer 使用
    - medium/large：只写 `01-requirement/phase0-scan.md`；不得提前创建 `requirement-report.md`，避免被误判为 TASK-01 已完成
 5. 更新 `workflow-state.json.last_event = "workflow_initialized"`。
-6. 把判定依据追加到 `workflow-state.json.decisions[]`：`kind = "phase0_size_judge"`，payload 必含三元组数组 `[{name: "代码改动量", measured: <实测值>, bucket: "small|medium|large"}, ...]`。
+6. 运行 `python3 .cursor/runtime/phase0_judge.py --state artifacts/{TASK_SLUG}/workflow-state.json --size <size_class> --rationale '<JSON 三元组数组>'`：脚本校验三维度依据（每项含 `name`、`measured`、`bucket`，最高档等于 `size_class`），并写入 `size_class` 和 `decisions[]` 的 `phase0_size_judge` 记录；失败时不得进入 Step 3。SOLO overflow 后重判时加 `--rejudge`。Python 不可用时手工写入同样的记录，并自行核对最高档等于 `size_class`。
 
 ## 需求大小判定（3 维度，Phase 0 由主线程直接执行）
 
@@ -50,7 +50,7 @@
 | **影响模块数** | 单一模块 | 2–3 个模块 | > 3 个模块或跨业务域 |
 | **风险等级** | 无架构变更、无新依赖 | 局部接口调整或少量新依赖 | 架构变更、≥3 新依赖、需新测试套件 |
 
-判定写入 `workflow-state.json.size_class` + `decisions[]` 审计记录（payload 必含三元组数组：`{name: 维度, measured: 实测值, bucket: small|medium|large}`）。
+判定写入 `workflow-state.json.size_class` + `decisions[]` 审计记录（payload 必含三元组数组：`{name: 维度, measured: 实测值, bucket: small|medium|large}`），由 `runtime/phase0_judge.py` 校验并写入。
 
 ## Step 3：路由
 

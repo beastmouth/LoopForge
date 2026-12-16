@@ -12,6 +12,8 @@
 
 **改动点**：上游的 CodeBuddy 版在 Phase 0 用三维度矩阵判定 `size_class`，并把判定依据写入 `workflow-state.json.decisions[]`；Codex、Claude Code、Cursor 三个宿主包里只有一句“按代码改动量、影响模块数、风险等级判定”，没有阈值表。本仓库把矩阵和审计要求补进 `local/.codex/runtime/start-workflow.md`，再用 `python3 scripts/build-classic-hosts.py --write` 重新生成 `.claude/` 和 `.cursor/`。
 
+判定依据由新增的 `runtime/phase0_judge.py` 校验并写入（只依赖 Python 3.8+ 标准库，`.codebuddy`、`.codex`、`.claude`、`.cursor` 四份相同）。Phase 0 判定后运行 `python3 .claude/runtime/phase0_judge.py --state artifacts/<slug>/workflow-state.json --size <size> --rationale '<JSON 三元组数组>'`：脚本核对格式和“最高档等于 size”，通过则写入 `size_class` 和 `decisions[]` 的 `phase0_size_judge` 记录，不通过则报错且文件不变；`size_class` 已有且不同时要加 `--rejudge`（SOLO overflow 重判）。Python 不可用时按 `runtime/start-workflow.md` 的说明手工写入同样的记录。
+
 **阈值**：与 CodeBuddy 版完全一致。
 
 | 维度 | small | medium | large |
@@ -80,6 +82,7 @@ cd local
 # Classic：改了 .codex/runtime/start-workflow.md 之后
 python3 scripts/build-classic-hosts.py --write
 python3 scripts/build-classic-hosts.py --check
+python3 -m unittest discover -s tests -p 'test_phase0_judge.py'
 
 # Portable：改完后跑配置校验和测试
 python3 skills/devflow/scripts/validate_config.py
